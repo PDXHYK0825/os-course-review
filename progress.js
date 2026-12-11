@@ -5,20 +5,22 @@
   const root = "os-course-review:v1:";
   const guest = "guest";
   const config = window.OS_CLOUD || {};
-  const client = config.url && config.publishableKey && window.supabase
-    ? window.supabase.createClient(config.url, config.publishableKey) : null;
+  const client =
+    config.url && config.publishableKey && window.supabase
+      ? window.supabase.createClient(config.url, config.publishableKey)
+      : null;
   let owner = guest;
   let session = null;
   let records = new Map();
   let timer;
-  let busy = false;
-  let anotherPass = false;
+  let activeSync = null;
   let cloudMessage = "";
   let storageWarning = false;
   const volatileRecords = new Map();
   const prefix = (scope) => root + scope + ":";
   const keyFor = (scope, slot) => prefix(scope) + slot;
-  const announce = (reason) => window.dispatchEvent(new CustomEvent("os-progress", {detail: reason}));
+  const announce = (reason) =>
+    window.dispatchEvent(new CustomEvent("os-progress", { detail: reason }));
 
   function readScope(scope) {
     const found = new Map();
@@ -29,17 +31,28 @@
         if (!key || !key.startsWith(keyPrefix)) continue;
         try {
           const row = JSON.parse(localStorage.getItem(key));
-          if (row && Number.isSafeInteger(row.stamp) && typeof row.slot === "string") found.set(row.slot, row);
-        } catch { /* Leave a damaged entry isolated from other questions. */ }
+          if (row && Number.isSafeInteger(row.stamp) && typeof row.slot === "string")
+            found.set(row.slot, row);
+        } catch {
+          /* Leave a damaged entry isolated from other questions. */
+        }
       }
-    } catch { storageWarning = true; }
-    for (const [key, row] of volatileRecords) if (key.startsWith(keyPrefix)) found.set(row.slot, row);
+    } catch {
+      storageWarning = true;
+    }
+    for (const [key, row] of volatileRecords)
+      if (key.startsWith(keyPrefix)) found.set(row.slot, row);
     return found;
   }
   function persist(scope, row) {
     const key = keyFor(scope, row.slot);
-    try { localStorage.setItem(key, JSON.stringify(row)); volatileRecords.delete(key); }
-    catch { storageWarning = true; volatileRecords.set(key, row); }
+    try {
+      localStorage.setItem(key, JSON.stringify(row));
+      volatileRecords.delete(key);
+    } catch {
+      storageWarning = true;
+      volatileRecords.set(key, row);
+    }
     if (scope === owner) records.set(row.slot, row);
   }
   function order(a, b) {
@@ -52,8 +65,8 @@
     const bytes = crypto.getRandomValues(new Uint8Array(16));
     bytes[6] = (bytes[6] & 15) | 64;
     bytes[8] = (bytes[8] & 63) | 128;
-    const h = Array.from(bytes, n => n.toString(16).padStart(2, "0")).join("");
-    return [h.slice(0,8), h.slice(8,12), h.slice(12,16), h.slice(16,20), h.slice(20)].join("-");
+    const h = Array.from(bytes, (n) => n.toString(16).padStart(2, "0")).join("");
+    return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join("-");
   }
   function schedule(delay = 400) {
     if (!session) return;
@@ -64,7 +77,13 @@
     for (const [slot, value] of pairs) {
       const old = records.get(slot);
       if (old && old.value === value && slot.startsWith("d:")) continue;
-      persist(owner, {slot, value, stamp:Math.max(Date.now(), (old?.stamp || 0) + 1), nonce:uuid(), dirty:true});
+      persist(owner, {
+        slot,
+        value,
+        stamp: Math.max(Date.now(), (old?.stamp || 0) + 1),
+        nonce: uuid(),
+        dirty: true,
+      });
     }
     announce("local");
     schedule();
@@ -83,23 +102,42 @@
   }
   async function sync() {
     if (!client || !session) return false;
-    if (busy) { anotherPass = true; return false; }
     const scope = owner;
-    busy = true;
+    if (activeSync) {
+      const current = activeSync;
+      const ok = await current.promise;
+      if (owner !== scope) return false;
+      if (current.scope === scope && (!ok || ![...records.values()].some((row) => row.dirty)))
+        return ok;
+      return sync();
+    }
+    const promise = syncScope(scope).finally(() => {
+      activeSync = null;
+    });
+    activeSync = { scope, promise };
+    return promise;
+  }
+  async function syncScope(scope) {
     clearTimeout(timer);
     try {
-      const dirty = [...records.values()].filter(row => row.dirty);
+      const dirty = [...records.values()].filter((row) => row.dirty);
       // The RPC applies a batch and returns one consistent view of this account.
       for (let i = 0; i < Math.max(dirty.length, 1); i += 150) {
         if (owner !== scope) return false;
-        const changes = dirty.slice(i, i + 150).map(({slot, value, stamp, nonce}) => ({slot, value, stamp, nonce}));
-        const {data, error} = await client.rpc("os_review_sync", {changes});
+        const changes = dirty
+          .slice(i, i + 150)
+          .map(({ slot, value, stamp, nonce }) => ({ slot, value, stamp, nonce }));
+        // Bind the write to the account whose rows were collected. The SDK's
+        // default token lookup can otherwise observe a sign-in on another tab.
+        const { data, error } = await client
+          .rpc("os_review_sync", { changes })
+          .setHeader("Authorization", "Bearer " + session.access_token);
         if (error) throw error;
         if (scope !== owner) return false;
         for (const row of data || []) {
           const current = records.get(row.slot);
           const cmp = order(row, current);
-          if (cmp > 0 || (cmp === 0 && current.dirty)) persist(scope, {...row, dirty:false});
+          if (cmp > 0 || (cmp === 0 && current.dirty)) persist(scope, { ...row, dirty: false });
         }
       }
       cloudMessage = "已同步";
@@ -111,40 +149,57 @@
         announce("status");
       }
       return false;
-    } finally {
-      busy = false;
-      if (anotherPass) { anotherPass = false; schedule(100); }
     }
   }
   function importGuest() {
     if (!session) return;
     for (const row of readScope(guest).values()) {
-      if (order(row, records.get(row.slot)) > 0) persist(owner, {...row, dirty:true});
+      if (order(row, records.get(row.slot)) > 0) persist(owner, { ...row, dirty: true });
       const key = keyFor(guest, row.slot);
-      try { localStorage.removeItem(key); } catch { /* in-memory fallback */ }
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        /* in-memory fallback */
+      }
       volatileRecords.delete(key);
     }
-    announce("remote"); schedule(0);
+    announce("remote");
+    schedule(0);
   }
   records = readScope(owner);
   if (client) {
     client.auth.onAuthStateChange((_event, next) => switchSession(next));
     window.addEventListener("online", () => schedule(0));
     window.addEventListener("focus", () => schedule(0));
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) schedule(0); });
-    setInterval(() => { if (session && !document.hidden) schedule(0); }, 45000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) schedule(0);
+    });
+    setInterval(() => {
+      if (session && !document.hidden) schedule(0);
+    }, 45000);
   }
-  window.addEventListener("storage", ({key}) => {
+  window.addEventListener("storage", ({ key }) => {
     if (!key || key.startsWith(prefix(owner))) {
-      records = readScope(owner); announce("remote"); schedule();
+      records = readScope(owner);
+      announce("remote");
+      schedule();
     }
   });
   window.StudyProgress = {
-    get: slot => records.get(slot)?.value,
-    mark, sync, importGuest, client,
+    get: (slot) => records.get(slot)?.value,
+    mark,
+    sync,
+    importGuest,
+    client,
     hasGuest: () => readScope(guest).size > 0,
-    get user() { return session?.user || null; },
-    get message() { return cloudMessage; },
-    get storageWarning() { return storageWarning; }
+    get user() {
+      return session?.user || null;
+    },
+    get message() {
+      return cloudMessage;
+    },
+    get storageWarning() {
+      return storageWarning;
+    },
   };
 })();
