@@ -1,0 +1,19 @@
+@font-face{font-family:CourseIcons;src:url("icons.woff2") format("woff2");font-display:block}.bi::before{font-family:CourseIcons!important;font-style:normal;font-weight:normal!important;line-height:1;-webkit-font-smoothing:antialiased}
+.bi-cloud-arrow-up::before{content:"\f297"}
+.bi-list::before{content:"\f479"}
+.bi-chevron-down::before{content:"\f282"}
+.bi-chevron-left::before{content:"\f284"}
+.bi-chevron-right::before{content:"\f285"}
+.bi-journal-bookmark::before{content:"\f43d"}
+.bi-arrow-return-right::before{content:"\f132"}
+.bi-filter::before{content:"\f3ca"}
+.bi-hand-index::before{content:"\f403"}
+.bi-x-lg::before{content:"\f659"}
+.bi-ui-checks::before{content:"\f5f9"}
+.bi-pencil-square::before{content:"\f4ca"}
+.bi-check-circle-fill::before{content:"\f26a"}
+.bi-x-circle-fill::before{content:"\f622"}
+.bi-journal-check::before{content:"\f43e"}
+.bi-cloud-check::before{content:"\f299"}
+.bi-arrow-repeat::before{content:"\f130"}
+.bi-check2::before{content:"\f272"}

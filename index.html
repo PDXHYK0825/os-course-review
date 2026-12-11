@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#153e32">
+  <title>操作系统 · 复习题库</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topwrap"><a class="brand" href="#/1/mc/1" aria-label="操作系统题库首页"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span><strong>操作系统</strong><span class="brandtail">复习题库</span></a>
+  <button class="account" id="account"><i class="bi bi-cloud-arrow-up"></i><span>同步进度</span></button></div>
+</header>
+<div class="workspace">
+  <button class="mobile-nav" id="menu" aria-expanded="false" aria-controls="sidebar"><i class="bi bi-list"></i><span>章节目录</span><i class="bi bi-chevron-down"></i></button>
+  <aside id="sidebar" aria-label="复习导航">
+    <div class="sidehead">章节目录</div>
+    <nav id="chapter-nav" aria-label="按章节练习"></nav>
+    <div class="sidehead notebook-head">我的练习</div>
+    <button id="wrong-nav" class="notebook"><i class="bi bi-journal-bookmark"></i>错题集<span id="wrong-count" class="count">0</span></button>
+    <button id="resume" class="notebook" hidden><i class="bi bi-arrow-return-right"></i>继续上次练习</button>
+    <div class="side-progress"><div><span>选择题进度</span><strong id="percent">0%</strong></div><div class="meter"><i id="meter-fill"></i></div><small id="progress-copy"></small></div>
+  </aside>
+  <main id="main">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy"><div id="chapter-kicker" class="kicker"></div><h1 id="page-title"></h1><div id="hero-info" class="hero-info"></div></div>
+      <div class="circuit" aria-hidden="true"><div class="wire w1"></div><div class="wire w2"></div><div class="wire w3"></div><div class="wire w4"></div><div class="wire w5"></div><div class="wire w6"></div><div class="processor"><div class="die"><i></i><i></i><i></i><i></i></div></div></div>
+    </section>
+    <div class="tools-line"><div id="tabs" class="tabs" aria-label="题型"></div><label id="priority-label" class="filter"><i class="bi bi-filter"></i><select id="priority" aria-label="筛选题目优先级"><option value="0">全部优先级</option><option value="1">重点</option><option value="2">常规</option><option value="3">拓展</option></select></label></div>
+    <div class="list-meta"><strong id="list-title"></strong><span id="tip"><i class="bi bi-hand-index"></i> 双击题干看题解</span></div>
+    <div id="questions"></div>
+    <nav id="pagination" aria-label="题目分页"></nav>
+    <noscript>请开启浏览器的 JavaScript 功能以显示题目和判分。</noscript>
+  </main>
+</div>
+<dialog id="profile"><form method="dialog" class="closedialog"><button aria-label="关闭" title="关闭"><i class="bi bi-x-lg"></i></button></form>
+  <div class="dialogicon"><i class="bi bi-cloud-arrow-up"></i></div><h2>同步练习记录</h2>
+  <div id="auth-body"></div><p id="auth-info" class="message" role="status"></p>
+</dialog>
+<div id="notice" class="toast" role="status" aria-live="polite" hidden></div>
+<script>window.OS_BANK=[];</script>
+<script src="data/ch01.js"></script>
+<script src="data/ch02.js"></script>
+<script src="data/ch03.js"></script>
+<script src="data/ch04.js"></script>
+<script src="data/ch05.js"></script>
+<script src="data/ch06.js"></script>
+<script src="data/ch07.js"></script>
+<script src="data/ch08.js"></script>
+<script src="data/ch09.js"></script>
+<script src="config.js"></script><script src="assets/supabase.js"></script>
+<script src="progress.js"></script><script src="app.js"></script>
+</body></html>
