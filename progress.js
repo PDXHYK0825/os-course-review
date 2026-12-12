@@ -76,7 +76,6 @@
   function mark(pairs) {
     for (const [slot, value] of pairs) {
       const old = records.get(slot);
-      if (old && old.value === value && slot.startsWith("d:")) continue;
       persist(owner, {
         slot,
         value,
@@ -154,7 +153,10 @@
   function importGuest() {
     if (!session) return;
     for (const row of readScope(guest).values()) {
-      if (order(row, records.get(row.slot)) > 0) persist(owner, { ...row, dirty: true });
+      // Resetting a guest round must not erase an account's completed questions.
+      const guestReset = row.slot.startsWith("d:") && row.value === "0";
+      if (!guestReset && order(row, records.get(row.slot)) > 0)
+        persist(owner, { ...row, dirty: true });
       const key = keyFor(guest, row.slot);
       try {
         localStorage.removeItem(key);
@@ -178,15 +180,34 @@
       if (session && !document.hidden) schedule(0);
     }, 45000);
   }
-  window.addEventListener("storage", ({ key }) => {
+  let storageTimer;
+  window.addEventListener("storage", ({ key, newValue }) => {
     if (!key || key.startsWith(prefix(owner))) {
-      records = readScope(owner);
-      announce("remote");
-      schedule();
+      // Merge immediately so an older sync response cannot undo another tab's reset.
+      if (newValue) {
+        try {
+          const row = JSON.parse(newValue);
+          if (
+            key === keyFor(owner, row.slot) &&
+            Number.isSafeInteger(row.stamp) &&
+            order(row, records.get(row.slot)) >= 0
+          )
+            records.set(row.slot, row);
+        } catch {
+          return;
+        }
+      } else records = readScope(owner);
+      // Only redraw once for a batch of changes.
+      clearTimeout(storageTimer);
+      storageTimer = setTimeout(() => {
+        announce("remote");
+        schedule();
+      }, 30);
     }
   });
   window.StudyProgress = {
     get: (slot) => records.get(slot)?.value,
+    revision: (slot) => records.get(slot)?.nonce,
     mark,
     sync,
     importGuest,

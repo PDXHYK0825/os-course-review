@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#153e32" />
     <title>操作系统 · 复习题库</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=20261212" />
   </head>
   <body>
     <header class="topbar">
@@ -29,7 +29,7 @@
         <nav id="chapter-nav" aria-label="按章节练习"></nav>
         <div class="sidehead notebook-head">我的练习</div>
         <button id="wrong-nav" class="notebook">
-          <i class="bi bi-journal-bookmark"></i>错题集<span id="wrong-count" class="count">0</span>
+          <i class="bi bi-journal-bookmark"></i>未掌握<span id="wrong-count" class="count">0</span>
         </button>
         <button id="resume" class="notebook" hidden>
           <i class="bi bi-arrow-return-right"></i>继续上次练习
@@ -61,6 +61,15 @@
         </section>
         <div class="tools-line">
           <div id="tabs" class="tabs" aria-label="题型"></div>
+          <button
+            id="reset-progress"
+            class="secondary"
+            aria-haspopup="dialog"
+            aria-label="重置选择题进度"
+            hidden
+          >
+            <i class="bi bi-arrow-repeat" aria-hidden="true"></i><span>重置<span>进度</span></span>
+          </button>
           <label id="priority-label" class="filter"
             ><i class="bi bi-filter"></i
             ><select id="priority" aria-label="筛选题目优先级">
@@ -80,6 +89,28 @@
         <noscript>请开启浏览器的 JavaScript 功能以显示题目和判分。</noscript>
       </main>
     </div>
+    <dialog id="reset-dialog" aria-labelledby="reset-title">
+      <form method="dialog" class="closedialog">
+        <button aria-label="关闭"><i class="bi bi-x-lg"></i></button>
+      </form>
+      <div class="dialogicon"><i class="bi bi-arrow-repeat"></i></div>
+      <h2 id="reset-title">重置选择题进度</h2>
+      <form id="reset-form">
+        <label class="reset-option">
+          <input type="radio" name="scope" value="chapter" checked />
+          <span id="scope-chapter"></span><small id="chapter-done"></small>
+        </label>
+        <label class="reset-option">
+          <input type="radio" name="scope" value="all" />
+          <span>全部九章</span><small id="all-done"></small>
+        </label>
+        <p id="reset-hint" aria-live="polite"></p>
+        <div class="authactions">
+          <button type="button" class="secondary" id="cancel-reset">取消</button>
+          <button type="submit" class="primary" id="confirm-reset">确认重置</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="profile">
       <form method="dialog" class="closedialog">
         <button aria-label="关闭" title="关闭"><i class="bi bi-x-lg"></i></button>
@@ -104,7 +135,7 @@
     <script src="data/ch09.js"></script>
     <script src="config.js"></script>
     <script src="assets/supabase.js"></script>
-    <script src="progress.js"></script>
-    <script src="app.js"></script>
+    <script src="progress.js?v=20261212"></script>
+    <script src="app.js?v=20261212"></script>
   </body>
 </html>

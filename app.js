@@ -52,6 +52,14 @@
     expanded = new Set();
   const isBook = () => type === "wrong";
   const shown = () => list.slice((page - 1) * pageSize, page * pageSize);
+  const displayedVersions = new Map();
+  const resetDialog = $("reset-dialog");
+  const resetForm = $("reset-form");
+  function questionStatus(id) {
+    if (isBook()) return "待重练";
+    if (!complete(id)) return "";
+    return wrong(id) ? "未掌握" : "已做";
+  }
   function toast(msg) {
     $("notice").textContent = msg;
     $("notice").hidden = false;
@@ -61,9 +69,12 @@
     }, 2600);
   }
   function markPosition(q) {
-    if (q) state.mark([["position", q.id]]);
+    if (q && !isBook()) state.mark([["position", q.id]]);
   }
   function readRoute() {
+    if (resetDialog.open) resetDialog.close();
+    clearTimeout(scrollTimer);
+    manualScroll = false;
     const parts = location.hash.replace(/^#\/?/, "").split("/");
     type = parts[0] === "wrong" ? "wrong" : parts[1] === "sa" ? "sa" : "mc";
     chapter = chapters.find((c) => c.id === Number(parts[0])) || chapters[0];
@@ -141,7 +152,7 @@
   function card(q, n) {
     const answer = graded.get(q.id);
     const checked = answer !== undefined;
-    const status = wrong(q.id) ? "待重练" : complete(q.id) ? "已做" : "";
+    displayedVersions.set(q.id, state.revision("d:" + q.id));
     const meta =
       '<div class="cardmeta"><span class="qindex">Q ' +
       String(n).padStart(2, "0") +
@@ -152,7 +163,7 @@
       "</span>" +
       (isBook() ? "<span>第 " + q.chapter + " 章</span>" : "") +
       '<span class="done">' +
-      status +
+      questionStatus(q.id) +
       "</span></div>";
     const stem =
       '<h2 role="button" tabindex="0" class="stem" aria-controls="exp-' +
@@ -188,15 +199,20 @@
             .join("") +
           "</div>"
         : "";
-    const feedback = checked
-      ? '<p class="feedback" role="status">' +
-        (answer === q.a
-          ? "回答正确"
-          : isBook()
-            ? "回答错误，仍保留在错题集"
-            : "回答错误，已加入错题集") +
-        "</p>"
-      : "";
+    let feedback = "";
+    if (checked) {
+      const correct = answer === q.a;
+      let message = correct ? "回答正确" : "回答错误，已加入「未掌握」";
+      if (!correct && isBook()) message = "回答错误，仍保留在「未掌握」";
+      if (correct && !isBook() && wrong(q.id)) message = "回答正确，已在「未掌握」中";
+      const guess =
+        correct && !isBook() && !wrong(q.id)
+          ? '<button class="secondary" type="button" data-guess>' +
+            icon("journal-bookmark") +
+            "蒙对了</button>"
+          : "";
+      feedback = '<p class="feedback" role="status">' + message + guess + "</p>";
+    }
     let explanation =
       '<div class="explanation" id="exp-' +
       q.id +
@@ -233,7 +249,7 @@
     updateList();
     sidebar();
     chapterLinks();
-    $("page-title").textContent = isBook() ? "错题集" : chapter.title;
+    $("page-title").textContent = isBook() ? "未掌握" : chapter.title;
     $("chapter-kicker").textContent = isBook()
       ? "我的练习"
       : "CHAPTER " + String(chapter.id).padStart(2, "0");
@@ -264,6 +280,7 @@
           )
           .join("");
     $("priority-label").hidden = isBook();
+    $("reset-progress").hidden = type !== "mc";
     $("priority").value = String(priority);
     $("list-title").textContent = list.length
       ? "第 " +
@@ -282,9 +299,11 @@
       : '<div class="empty">' +
         icon("journal-check") +
         "<h2>" +
-        (isBook() ? "暂无待重练的错题" : "当前优先级暂无题目") +
+        (isBook() ? "暂无未掌握的题目" : "当前优先级暂无题目") +
         "</h2><p>" +
-        (isBook() ? "选择题答错后，会自动收进这里。" : "可以切换到其他优先级继续练习。") +
+        (isBook()
+          ? "答错的选择题和标记为「蒙对了」的题目都会收在这里。"
+          : "可以切换到其他优先级继续练习。") +
         "</p></div>";
     const pages = Math.ceil(list.length / pageSize);
     $("pagination").innerHTML =
@@ -318,15 +337,19 @@
   function grade(q, choice, keyboard) {
     if (isBook() && !wrong(q.id)) return;
     graded.set(q.id, choice);
-    const pairs = [
-      ["d:" + q.id, "1"],
-      ["position", q.id],
-    ];
+    const pairs = isBook()
+      ? []
+      : [
+          ["d:" + q.id, "1"],
+          ["position", q.id],
+        ];
     if (choice !== q.a || isBook()) pairs.push(["w:" + q.id, choice === q.a ? "0" : "1"]);
     state.mark(pairs);
     refreshCard(q.id, keyboard ? choice : undefined);
     if (isBook() && choice === q.a) {
-      toast("回答正确，已移出错题集");
+      graded.delete(q.id);
+      expanded.delete(q.id);
+      toast("回答正确，已移出「未掌握」");
       setTimeout(() => {
         if (isBook()) render();
       }, 650);
@@ -344,13 +367,21 @@
   }
   const questions = $("questions");
   questions.addEventListener("click", (event) => {
+    const guess = event.target.closest("[data-guess]");
+    if (guess && !isBook()) {
+      const id = guess.closest("[data-id]").dataset.id;
+      state.mark([["w:" + id, "1"]]);
+      refreshCard(id);
+      toast("已加入「未掌握」");
+      return;
+    }
     const opt = event.target.closest("[data-opt]");
     if (!opt) return;
     const q = byId.get(opt.closest("[data-id]").dataset.id);
     grade(q, Number(opt.dataset.opt), event.detail === 0);
   });
   let lastTouch = null,
-    lastTouchToggle = 0;
+    lastTouchTime = 0;
   questions.addEventListener("pointerup", (event) => {
     if (event.pointerType !== "touch") return;
     const stem = event.target.closest(".stem");
@@ -359,6 +390,7 @@
       return;
     }
     const now = performance.now();
+    lastTouchTime = now;
     if (
       lastTouch &&
       lastTouch.stem === stem &&
@@ -366,13 +398,12 @@
       Math.hypot(event.clientX - lastTouch.x, event.clientY - lastTouch.y) < 35
     ) {
       toggleStem(stem);
-      lastTouchToggle = now;
       lastTouch = null;
     } else lastTouch = { stem, time: now, x: event.clientX, y: event.clientY };
   });
   questions.addEventListener("dblclick", (event) => {
     const stem = event.target.closest(".stem");
-    if (stem && (!lastTouchToggle || performance.now() - lastTouchToggle > 550)) toggleStem(stem);
+    if (stem && (!lastTouchTime || performance.now() - lastTouchTime > 550)) toggleStem(stem);
   });
   questions.addEventListener("keydown", (event) => {
     if (event.target.matches(".stem") && ["Enter", " "].includes(event.key)) {
@@ -401,6 +432,35 @@
   };
   $("wrong-nav").onclick = () => go(chapter.id, "wrong");
   $("priority").onchange = () => go(chapter.id, type, 1, Number($("priority").value));
+  function describeReset() {
+    const all = resetForm.elements.scope.value === "all";
+    const count = (items) =>
+      "已做 " + items.filter((q) => complete(q.id)).length + " / " + items.length;
+    $("scope-chapter").textContent = "当前章（第 " + chapter.id + " 章）";
+    $("chapter-done").textContent = count(chapter.mc);
+    $("all-done").textContent = count(mcAll);
+    $("reset-hint").textContent =
+      "将从第 " +
+      (all ? chapters[0] : chapter).id +
+      " 章第 1 题重新开始，保留「未掌握」中的全部题目。" +
+      (state.user ? "重置会同步到同一账号的其他设备。" : "仅重置此浏览器的访客进度。");
+  }
+  $("reset-progress").onclick = () => {
+    resetForm.reset();
+    describeReset();
+    resetDialog.showModal();
+  };
+  resetForm.onchange = describeReset;
+  $("cancel-reset").onclick = () => resetDialog.close();
+  resetForm.onsubmit = (event) => {
+    event.preventDefault();
+    const all = resetForm.elements.scope.value === "all";
+    resetDialog.close();
+    // Write explicit resets even for questions last answered on another device.
+    state.mark((all ? mcAll : chapter.mc).map((q) => ["d:" + q.id, "0"]));
+    go((all ? chapters[0] : chapter).id, "mc");
+    toast(all ? "已重置全部九章的选择题进度" : "已重置本章选择题进度");
+  };
   $("resume").onclick = () => {
     const q = byId.get(state.get("position"));
     if (!q) return;
@@ -443,16 +503,31 @@
     const previous = wrongIds;
     sidebar();
     if (e.detail === "account") {
+      if (resetDialog.open) resetDialog.close();
       graded.clear();
       expanded.clear();
       render();
       if ($("profile").open) renderAuth();
     } else if (e.detail === "remote") {
-      if (isBook() && previous !== wrongIds) render();
-      else
+      if (resetDialog.open) describeReset();
+      if (isBook() && previous !== wrongIds) {
+        for (const q of list) {
+          if (wrong(q.id)) continue;
+          graded.delete(q.id);
+          expanded.delete(q.id);
+        }
+        render();
+      } else if (type === "mc")
         questions.querySelectorAll(".qcard").forEach((el) => {
           const id = el.dataset.id;
-          el.querySelector(".done").textContent = wrong(id) ? "待重练" : complete(id) ? "已做" : "";
+          // A remote reset also closes a solution opened on an unanswered question.
+          if (displayedVersions.get(id) !== state.revision("d:" + id)) {
+            graded.delete(id);
+            expanded.delete(id);
+            refreshCard(id);
+          } else if (el.querySelector(".done").textContent !== questionStatus(id)) {
+            refreshCard(id);
+          }
         });
     }
     if (state.user && $("profile").open && $("sync-state"))
@@ -501,7 +576,7 @@
       return;
     }
     if (!state.client) {
-      $("auth-body").innerHTML = "<p>云同步尚未配置。当前浏览器可保存错题和练习位置。</p>";
+      $("auth-body").innerHTML = "<p>云同步尚未配置。当前浏览器可保存未掌握的题目和练习位置。</p>";
       return;
     }
     const code = step === "code";
@@ -509,7 +584,7 @@
       "<p>" +
       (code
         ? "验证码已请求发送至 <b>" + esc(email) + "</b>。请检查收件箱和垃圾邮件。"
-        : "手机和电脑用同一邮箱验证，即可同步错题和刷题进度。") +
+        : "手机和电脑用同一邮箱验证，即可同步「未掌握」和刷题进度。") +
       '</p><form id="auth-form"><label class="field">' +
       (code
         ? '邮箱验证码<input id="auth-input" inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" autocomplete="one-time-code" placeholder="输入邮件中的数字" required>'

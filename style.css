@@ -454,6 +454,22 @@ main {
 .tab:not(.active):hover {
   background: #e9eee3;
 }
+#reset-progress {
+  margin-left: auto;
+  min-height: 36px;
+  font-size: 12px;
+  color: #4a6050;
+  gap: 5px;
+  white-space: nowrap;
+}
+#reset-progress .bi {
+  font-size: 16px;
+}
+#reset-progress:hover,
+.feedback button:hover {
+  border-color: #94ad8b;
+  background: #f0f5e9;
+}
 .filter {
   padding: 0 8px 0 12px;
 }
@@ -597,9 +613,19 @@ main {
   border-color: #a14d40;
 }
 .feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font-size: 12px;
   margin: 9px 0 0;
   color: var(--muted);
+}
+.feedback button {
+  color: var(--green);
+  font-size: 12px;
+  gap: 5px;
+  min-height: 36px;
 }
 .explanation {
   padding: 13px 16px;
@@ -700,6 +726,38 @@ dialog p {
   font-size: 14px;
   color: var(--muted);
   line-height: 1.7;
+}
+.reset-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 13px 12px;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.reset-option:has(:checked) {
+  background: #f2f6eb;
+  border-color: #749464;
+  color: var(--dark);
+  font-weight: 600;
+}
+.reset-option input {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--green);
+}
+.reset-option small {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+#reset-dialog .authactions {
+  justify-content: flex-end;
 }
 .field {
   display: grid;
@@ -864,6 +922,10 @@ dialog p {
     margin: 17px 0 13px;
     gap: 4px;
   }
+  #reset-progress {
+    padding: 5px 8px;
+    min-height: 34px;
+  }
   .tab {
     padding: 8px 10px;
     gap: 6px;
@@ -897,7 +959,27 @@ dialog p {
     margin-left: 7px;
   }
 }
+@media (max-width: 480px) {
+  #reset-progress span span {
+    display: none;
+  }
+  #reset-dialog {
+    padding: 20px;
+  }
+}
+@media (max-width: 400px) {
+  .tab .bi {
+    display: none;
+  }
+}
 @media (max-width: 360px) {
+  #reset-progress {
+    padding: 5px 6px;
+  }
+  #reset-progress .bi,
+  .filter .bi {
+    display: none;
+  }
   .brandtail {
     display: none;
   }
