@@ -498,6 +498,15 @@ main {
 .list-meta .bi {
   margin-right: 2px;
 }
+#choice-note {
+  color: #68532e;
+  background: #f6f0df;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.65;
+}
 .qcard {
   background: #fff;
   border: 1px solid var(--line);

@@ -60,6 +60,14 @@
     if (a.stamp !== b.stamp) return a.stamp - b.stamp;
     return a.nonce === b.nonce ? 0 : a.nonce > b.nonce ? 1 : -1;
   }
+  // An older tab can sync the same answer without its choice. Republish only
+  // that exact revision, never a previous answer or one superseded by a reset.
+  function restoreMissingChoice(row, current) {
+    if (row.choice != null || current?.choice == null || order(row, current) !== 0) return false;
+    persist(owner, { ...current, stamp: current.stamp + 1, nonce: uuid(), dirty: true });
+    schedule();
+    return true;
+  }
   function uuid() {
     if (crypto.randomUUID) return crypto.randomUUID();
     const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -136,6 +144,7 @@
         if (scope !== owner) return false;
         for (const row of data || []) {
           const current = records.get(row.slot);
+          if (restoreMissingChoice(row, current)) continue;
           const cmp = order(row, current);
           if (cmp > 0 || (cmp === 0 && current.dirty)) persist(scope, { ...row, dirty: false });
         }
@@ -188,12 +197,10 @@
       if (newValue) {
         try {
           const row = JSON.parse(newValue);
-          if (
-            key === keyFor(owner, row.slot) &&
-            Number.isSafeInteger(row.stamp) &&
-            order(row, records.get(row.slot)) >= 0
-          )
-            records.set(row.slot, row);
+          if (key !== keyFor(owner, row.slot) || !Number.isSafeInteger(row.stamp)) return;
+          const current = records.get(row.slot);
+          if (restoreMissingChoice(row, current)) return;
+          if (order(row, current) >= 0) records.set(row.slot, row);
         } catch {
           return;
         }
@@ -209,6 +216,7 @@
   window.StudyProgress = {
     get: (slot) => records.get(slot)?.value,
     choice: (id) => records.get("d:" + id)?.choice,
+    answeredAt: (id) => records.get("d:" + id)?.stamp,
     revision: (slot) => records.get(slot)?.nonce,
     mark,
     sync,

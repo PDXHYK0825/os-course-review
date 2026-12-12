@@ -58,7 +58,29 @@
   function questionStatus(id) {
     if (isBook()) return "待重练";
     if (!complete(id)) return "";
-    return wrong(id) ? "未掌握" : "已做";
+    const status = wrong(id) ? "未掌握" : "已做";
+    return state.choice(id) == null ? status + " · 未记录选项" : status;
+  }
+  function updateChoiceNote() {
+    const note = $("choice-note");
+    const missing = (q) => complete(q.id) && state.choice(q.id) == null;
+    note.hidden = type !== "mc" || !shown().some(missing);
+    if (note.hidden) return;
+    const previous = chapter.mc.filter(missing);
+    const last = new Date(Math.max(...previous.map((q) => state.answeredAt(q.id))));
+    const time = last.toLocaleString("zh-CN", {
+      month: "numeric",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+    note.textContent =
+      "本章有 " +
+      previous.length +
+      " 道题未记录选项（最近一次作答于 " +
+      time +
+      "）。直接重新选择即可保留红绿框，已做题数不变。";
   }
   function toast(msg) {
     $("notice").textContent = msg;
@@ -112,6 +134,7 @@
     page = Math.min(page, Math.max(1, Math.ceil(list.length / pageSize)));
   }
   function sidebar() {
+    updateChoiceNote();
     const done = mcAll.filter((q) => complete(q.id)).length;
     const misses = mcAll.filter((q) => wrong(q.id)).map((q) => q.id);
     wrongIds = misses.join(",");
