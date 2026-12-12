@@ -48,7 +48,7 @@
     navigationIntent = false,
     wrongIds = "",
     toastTimer;
-  let graded = new Map(),
+  const reviewChoices = new Map(),
     expanded = new Set();
   const isBook = () => type === "wrong";
   const shown = () => list.slice((page - 1) * pageSize, page * pageSize);
@@ -80,7 +80,7 @@
     chapter = chapters.find((c) => c.id === Number(parts[0])) || chapters[0];
     page = Math.max(1, parseInt(isBook() ? parts[1] : parts[2], 10) || 1);
     priority = [1, 2, 3].includes(Number(parts[3])) && !isBook() ? Number(parts[3]) : 0;
-    graded.clear();
+    reviewChoices.clear();
     expanded.clear();
     render();
     if (navigationIntent && !isBook() && !pendingScroll) markPosition(shown()[0]);
@@ -150,8 +150,10 @@
     $("wrong-nav").classList.toggle("active", isBook());
   }
   function card(q, n) {
-    const answer = graded.get(q.id);
-    const checked = answer !== undefined;
+    // Retrying an item starts blank and never changes the chapter's last answer.
+    const answer = isBook() ? reviewChoices.get(q.id) : state.choice(q.id);
+    const checked =
+      q.type === "mc" && Number.isInteger(answer) && answer >= 0 && answer < q.o.length;
     displayedVersions.set(q.id, state.revision("d:" + q.id));
     const meta =
       '<div class="cardmeta"><span class="qindex">Q ' +
@@ -202,7 +204,8 @@
     let feedback = "";
     if (checked) {
       const correct = answer === q.a;
-      let message = correct ? "回答正确" : "回答错误，已加入「未掌握」";
+      let message = correct ? "回答正确" : "回答错误";
+      if (!correct && !isBook() && wrong(q.id)) message = "回答错误，已加入「未掌握」";
       if (!correct && isBook()) message = "回答错误，仍保留在「未掌握」";
       if (correct && !isBook() && wrong(q.id)) message = "回答正确，已在「未掌握」中";
       const guess =
@@ -336,18 +339,18 @@
   }
   function grade(q, choice, keyboard) {
     if (isBook() && !wrong(q.id)) return;
-    graded.set(q.id, choice);
+    if (isBook()) reviewChoices.set(q.id, choice);
     const pairs = isBook()
       ? []
       : [
-          ["d:" + q.id, "1"],
+          ["d:" + q.id, "1", choice],
           ["position", q.id],
         ];
     if (choice !== q.a || isBook()) pairs.push(["w:" + q.id, choice === q.a ? "0" : "1"]);
     state.mark(pairs);
     refreshCard(q.id, keyboard ? choice : undefined);
     if (isBook() && choice === q.a) {
-      graded.delete(q.id);
+      reviewChoices.delete(q.id);
       expanded.delete(q.id);
       toast("回答正确，已移出「未掌握」");
       setTimeout(() => {
@@ -504,7 +507,7 @@
     sidebar();
     if (e.detail === "account") {
       if (resetDialog.open) resetDialog.close();
-      graded.clear();
+      reviewChoices.clear();
       expanded.clear();
       render();
       if ($("profile").open) renderAuth();
@@ -513,7 +516,7 @@
       if (isBook() && previous !== wrongIds) {
         for (const q of list) {
           if (wrong(q.id)) continue;
-          graded.delete(q.id);
+          reviewChoices.delete(q.id);
           expanded.delete(q.id);
         }
         render();
@@ -522,7 +525,6 @@
           const id = el.dataset.id;
           // A remote reset also closes a solution opened on an unanswered question.
           if (displayedVersions.get(id) !== state.revision("d:" + id)) {
-            graded.delete(id);
             expanded.delete(id);
             refreshCard(id);
           } else if (el.querySelector(".done").textContent !== questionStatus(id)) {

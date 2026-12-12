@@ -74,11 +74,12 @@
     timer = setTimeout(sync, delay);
   }
   function mark(pairs) {
-    for (const [slot, value] of pairs) {
+    for (const [slot, value, choice] of pairs) {
       const old = records.get(slot);
       persist(owner, {
         slot,
         value,
+        choice,
         stamp: Math.max(Date.now(), (old?.stamp || 0) + 1),
         nonce: uuid(),
         dirty: true,
@@ -125,7 +126,7 @@
         if (owner !== scope) return false;
         const changes = dirty
           .slice(i, i + 150)
-          .map(({ slot, value, stamp, nonce }) => ({ slot, value, stamp, nonce }));
+          .map(({ slot, value, choice, stamp, nonce }) => ({ slot, value, choice, stamp, nonce }));
         // Bind the write to the account whose rows were collected. The SDK's
         // default token lookup can otherwise observe a sign-in on another tab.
         const { data, error } = await client
@@ -207,6 +208,7 @@
   });
   window.StudyProgress = {
     get: (slot) => records.get(slot)?.value,
+    choice: (id) => records.get("d:" + id)?.choice,
     revision: (slot) => records.get(slot)?.nonce,
     mark,
     sync,
