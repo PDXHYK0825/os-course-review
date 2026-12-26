@@ -31,6 +31,7 @@
     const n=q.i+1, review=g.id.endsWith('r4');
     if(g.id.endsWith('d'))return !t||t==='wrong'||t==='mix';
     if(g.id.endsWith('theory'))return !t||t==='wrong'||t==='tf';
+    if(g.id==='u2r4'&&t==='idea')return [6,7,9,10].includes(n);
     const combined=g.u===12;
     switch(t) {
       case 'tf':return q.o?.join('')==='TF';
@@ -147,6 +148,11 @@
     toast('已重置，未掌握记录仍保留');
   });
   function range(a,b){return Array.from({length:b-a+1},(_,i)=>a+i)}
+  // Printed paragraph, page, vertical position and column in the two-column reading.
+  const healthParagraphs={
+    2:[78,157,0],4:[78,1189,0],5:[78,171,1],7:[78,1282,1],9:[79,283,0],10:[79,1072,0]
+  };
+  const healthQuestions=[4,5,7,9,10,2,4,5,5,10];
   function renderBook(low,high,u,only){
     const b=$('book');
     const toolbar=`<div class="bookbar">
@@ -176,12 +182,13 @@
       }
       if(n<high){const img=new Image();img.src='assets/reading/'+(pg+1)+'.webp'}
     }
-    jumpBook=(page,y)=>{
+    jumpBook=(page,y,right=false)=>{
       show(page,true);
       const scan=$('scan');
       function position(){
         if(scan!==$('scan')||pg!==page)return;
         $('paper').scrollTop=Math.max(0,scan.clientHeight*y/1978-28);
+        if(right)$('paper').scrollLeft=scan.clientWidth*0.49;
       }
       if(y&&scan.complete)position();
       else if(y)scan.addEventListener('load',position,{once:true});
@@ -224,6 +231,8 @@
     if(q.k==='+')return g.u===10?'把所选各项放在论点后面，逐一检查它们是否直接增加论点的可信度。仅提到同一对象还不够。':'选择有直接线索支持的陈述。只凭常识觉得可能的选项，还要回到文中的细节或图表核实。';
     if(q.k==='#')return '从第 '+q.a+' 句出发，核对其余句子是否都在解释、举例或补充这一观点。不要把只说明其中一点的细节选作主题句。';
     if(g.u===7&&['F','O','F+O'].includes(q.a))return ({F:'这部分陈述可以用记录、观察或报道核对，不依赖说话人的偏好。',O:'这部分主要表达判断或偏好，不同的人可以对同一材料得出不同评价。','F+O':'先划出可以核查的内容，再看带有褒贬或价值判断的措辞。二者同时出现，属于混合陈述。'})[q.a];
+    if(q.k==='!'&&g.u===2&&g.id==='u2p2')return ['把“这位朋友很好”当作观点。三个理由都要描述行为，换个说法重复“人很好”不算证据。','每一项都要能具体指认，并且符合题干给出的共同类别。','给出三件能具体实现的事，逐一检查是否属于自己的目标。','三个理由都要能说明这名教师好在哪里，最好涉及不同的教学行为。','用具体经历解释这项工作为什么令人不快，避免把感受重复三遍。'][q.i];
+    if(q.k==='!'&&g.u===7&&g.id==='u7p2')return '事实陈述可以核查。找出带有好坏判断的形容词，区分观点和可查证的信息。';
     if(q.o?.join('')==='TF')return q.a==='T'?'原文支持这一陈述。核对它描述的对象、程度和范围。':'原文不支持题干的完整说法。尤其要核对是否改变了范围、因果方向或观点归属。';
     if(q.o?.join('')==='IPE')return {I:'作者主要在解释现象或提供信息。',P:'作者希望改变读者的看法或促使读者行动。',E:'作者主要通过情节、幽默或语言效果吸引读者。'}[q.a];
     if(g.u===13){
@@ -234,6 +243,14 @@
       const i=Number(g.id.slice(4))-1;
       return ['注意 Vingo 与妻子约定的信号，树上的黄手帕回应了开头的悬念。','区分都市传说的共同结构与几则具体故事，特别留意故事在传播中发生的变化。','对照教室和餐馆里的两次经历。一次羞耻来自贫穷，另一次与自己未能及时帮助别人有关。','区分旁观者误判紧急程度和责任分散两个原因。结尾把研究结论转为行动建议。','按时间和电话记录还原事件，分清报道明确证实的细节和作者的推断。','演讲前适度紧张很常见，文中的准备方法和现场策略都在说明如何应对紧张。','看清先提出什么要求、何时改变条件，才能区分先小后大、先大后小和先承诺再告知条件。','注意证据、动机与司法裁决的区别。叙述者认为可能发生的事不等于陪审团的正式结论。','先区分人际距离和身体语言，再看例子是在展示情感、辅助言语还是调节对话。','把城市受到的规模限制与吸引人口的因素分开，检查疾病、建筑高度和人口密度的关系。'][i];
     }
+    if(g.u===1)return '把词义代回原句。看举例、近义改写、对比或前后句的情境是否支持这一解释，排除只有字面相似的选项。';
+    if(g.u===3)return '把答案放回提纲中。能统领其余信息的是主旨，直接解释主旨的是主要细节，说明某个细节的例子再低一级。';
+    if(g.u===4)return '先找各段共同讨论的对象，再看哪句话概括了作者对它的判断。只解释其中一部分的说法，范围过窄。';
+    if(g.u===5)return '把各点在脑中交换顺序。如果原意基本不变，多为列举。若先后颠倒使步骤或事件不再合理，则按时间关系理解。';
+    if(g.u===6)return '先确定前后两部分的逻辑。具体情形用来说明概念，异同用来比较，解释某事为何发生时再找原因和结果。';
+    if(g.u===8)return '从原页的措辞、行为或图表中找依据。推断需要原文支持，不能把可能的解释当成必然的结论。';
+    if(g.u===9)return '先看作者希望读者知道、接受或感受什么，再找褒贬词、夸张或字面意思与真实态度的反差。';
+    if(g.u===10)return '把论点写在前面，再逐条问“这能证明它吗”。区分证据无关、证据不足和仅仅重复论点。';
     return guide[g.u][5].findLast(([p])=>p<=g.lo)?.[2]||guide[g.u][4];
   }
   const normalize=s=>String(s).trim().toLowerCase().replace(/[.。]$/,'').replace(/\s+/g,' ');
@@ -345,10 +362,11 @@
     const tail=topic!=='wrong'&&(topic?byTopic[topic]:units[g.u]).at(-1)===g;
     const keep=$('book')&&bookmark===g.id&&Number($('folio').value)===pg;
     const book=keep?$('book'):null;
+    const para=g.id==='u2r4'?healthQuestions[item.i]:null;
     main.innerHTML=back(dest,caption)+`<div class="pageheading"><h2>${text(g.name)}</h2><small>${guide[g.u][0]} · ${pageLabel(g)}</small></div>
     <div class="desk"><div id="book" class="book"></div>
     <section class="sheet">
-      <div class="readerlinks">${g.hi>g.lo?'<button class="lite" id="readStart">从头读 · p. '+g.lo+'</button>':''}<button class="lite" id="locate">${icon('crosshair')} 定位本题 · p. ${item.page||g.lo}</button></div>
+      <div class="readerlinks">${g.hi>g.lo?'<button class="lite" id="readStart">从头读 · p. '+g.lo+'</button>':''}${para?'<button class="lite" id="paragraph">读第 '+para+' 段</button>':''}<button class="lite" id="locate">${icon('crosshair')} 定位本题 · p. ${item.page||g.lo}</button></div>
       <div class="shead">${topic==='wrong'?'重练 · 原题号':'原题号'}<b id="subset-progress"></b></div>
       <div id="slots"></div><div id="response"></div>
       <div class="turn"><button class="secondary" id="prevq">${icon('chevron-left')} 上一题</button><button class="primary" id="nextq">${last&&topic!=='wrong'?(tail?'返回目录':'下一组'):'下一题'} ${icon('chevron-right')}</button></div>
@@ -356,6 +374,7 @@
     if(keep)$('book').replaceWith(book);else renderBook(g.lo,g.hi,g.u,false);
     bookmark=g.id;
     if($('readStart'))$('readStart').onclick=()=>jumpBook(g.lo);
+    if(para)$('paragraph').onclick=()=>jumpBook(...healthParagraphs[para]);
     $('locate').onclick=()=>jumpBook(item.page||g.lo,item.y);
     $('slots').onclick=ev=>{
       const nextQ=byId.get(ev.target.dataset.id);
