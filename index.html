@@ -4,23 +4,53 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#153e32" />
-    <title>操作系统 · 复习题库</title>
+    <title>复习自习室 · 选择科目</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="style.css?v=20261212-3" />
+    <link rel="stylesheet" href="reading.css?v=261226a" />
   </head>
   <body>
-    <header class="topbar">
+    <main id="subjects" hidden>
+      <div class="homebrand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>复习自习室</div>
+      <h1>今天复习哪一科？</h1>
+      <div class="subjectgrid">
+        <a href="#/1/mc/1" class="subject">
+          <span class="smallcap">OPERATING SYSTEMS</span>
+          <h2>操作系统</h2><p>9 章 · 508 道题</p>
+          <svg viewBox="0 0 240 150" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 66h54l19 16m-57 25h37l22-20M126 9v25m27-20v28m61-11h-23l-20 21M91 17v18m95 75h33m-90 0v25m26-31v25M36 32h22l18 17"/>
+              <rect x="74" y="32" width="107" height="86" rx="12" fill="#275b46"/><rect x="87" y="45" width="81" height="60" rx="6"/>
+              <path d="M97 58h14v13H97zM121 58h14v13h-14zM145 58h12m-12 12h12m-60 14h60m-59 9h31"/>
+              <circle cx="23" cy="107" r="3"/><circle cx="218" cy="31" r="3"/><circle cx="35" cy="32" r="3"/>
+            </g></svg><strong>进入复习 <i class="bi bi-chevron-right"></i></strong>
+        </a>
+        <a href="reading.html" class="subject books">
+          <span class="smallcap">COLLEGE READING</span>
+          <h2>大英阅读进阶</h2><p>10 个单元 · 7 类专项</p>
+          <svg viewBox="0 0 240 150" aria-hidden="true">
+            <g stroke="currentColor" stroke-width="2.2" fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M32 43 Q79 27 120 58 Q158 26 207 42 L211 123 Q165 110 120 134 Q77 110 28 123Z" fill="#c6de9b"/>
+              <path d="M41 29 Q77 18 120 52 Q161 18 199 29 L200 112 Q155 101 120 126 Q83 101 40 112Z" fill="#f5f5df"/>
+              <path d="M120 52v74M54 49q27-4 50 12M54 63q27-4 50 12M54 77q27-4 50 12M54 91q19-3 32 2M135 61q25-17 49-12M135 75q25-17 49-12M135 89q25-17 49-12M135 102q15-11 30-11"/>
+              <path d="M159 30l1 49 10-9 8 4V26Z" fill="#ffa66c"/>
+            </g></svg><strong>进入复习 <i class="bi bi-chevron-right"></i></strong>
+        </a>
+      </div>
+      <p class="homefoot">每科分别记录进度，登录后可在其他设备上继续。</p>
+    </main>
+    <header class="topbar" hidden>
       <div class="topwrap">
-        <a class="brand" href="#/1/mc/1" aria-label="操作系统题库首页"
+        <a class="brand" href="#/" aria-label="返回科目选择"
           ><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span
-          ><strong>操作系统</strong><span class="brandtail">复习题库</span></a
+          ><strong>操作系统</strong><span class="brandtail"> / 切换科目</span></a
         >
         <button class="account" id="account">
           <i class="bi bi-cloud-arrow-up"></i><span>同步进度</span>
         </button>
       </div>
     </header>
-    <div class="workspace">
+    <div class="workspace" hidden>
       <button class="mobile-nav" id="menu" aria-expanded="false" aria-controls="sidebar">
         <i class="bi bi-list"></i><span>章节目录</span><i class="bi bi-chevron-down"></i>
       </button>
@@ -136,7 +166,8 @@
     <script src="data/ch09.js?v=20261213-1"></script>
     <script src="config.js"></script>
     <script src="assets/supabase.js"></script>
-    <script src="progress.js?v=20261212-3"></script>
-    <script src="app.js?v=20261212-3"></script>
+    <script src="progress.js?v=261226a"></script>
+    <script src="account.js?v=261226a"></script>
+    <script src="app.js?v=261226a"></script>
   </body>
 </html>

@@ -2,7 +2,9 @@
   "use strict";
   // Each question has independent completion and wrong-book entries. Later actions on
   // one question never overwrite another question or clear the whole notebook.
-  const root = "os-course-review:v1:";
+  const english = document.body.dataset.subject === "english";
+  const root = english ? "english-reading:v1:" : "os-course-review:v1:";
+  const syncFunction = english ? "en_review_sync" : "os_review_sync";
   const guest = "guest";
   const config = window.OS_CLOUD || {};
   const client =
@@ -138,7 +140,7 @@
         // Bind the write to the account whose rows were collected. The SDK's
         // default token lookup can otherwise observe a sign-in on another tab.
         const { data, error } = await client
-          .rpc("os_review_sync", { changes })
+          .rpc(syncFunction, { changes })
           .setHeader("Authorization", "Bearer " + session.access_token);
         if (error) throw error;
         if (scope !== owner) return false;

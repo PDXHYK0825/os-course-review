@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#153e32" />
+    <title>大英阅读进阶 · 复习自习室</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css?v=20261212-3" />
+    <link rel="stylesheet" href="reading.css?v=261226a" />
+  </head>
+  <body data-subject="english">
+    <header class="topbar">
+      <div class="topwrap">
+        <a class="brand" href="./index.html" aria-label="返回科目选择"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span><strong>大英阅读进阶</strong></a>
+        <a href="./index.html" class="switch">切换科目</a>
+        <button class="account" id="account"><i class="bi bi-cloud-arrow-up"></i><span>同步进度</span></button>
+      </div>
+    </header>
+    <div id="english"><nav id="road" aria-label="英语复习"></nav><main id="learn"></main></div>
+    <dialog id="clear"><h2>重置英语练习进度</h2><p id="clear-copy"></p><form method="dialog" class="authactions"><button class="secondary" value="cancel">取消</button><button class="primary" value="confirm">确认重置</button></form></dialog>
+    <dialog id="profile">
+      <form method="dialog" class="closedialog">
+        <button aria-label="关闭" title="关闭"><i class="bi bi-x-lg"></i></button>
+      </form>
+      <div class="dialogicon"><i class="bi bi-cloud-arrow-up"></i></div>
+      <h2>同步练习记录</h2>
+      <div id="auth-body"></div>
+      <p id="auth-info" class="message" role="status"></p>
+    </dialog>
+    <div id="notice" class="toast" role="status" aria-live="polite" hidden></div>
+    <script src="config.js"></script>
+    <script src="assets/supabase.js"></script>
+    <script src="progress.js?v=261226a"></script>
+    <script src="account.js?v=261226a"></script>
+    <script src="data/reading.js?v=261226a"></script>
+    <script src="data/guide.js?v=261226a"></script>
+    <script src="reading.js?v=261226a"></script>
+  </body>
+</html>
