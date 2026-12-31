@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#153e32" />
+    <title>期末模拟考试 · 大英阅读进阶</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css?v=20261212-3" />
+    <link rel="stylesheet" href="reading.css?v=261226b" />
+    <link rel="stylesheet" href="mock.css?v=1" />
+  </head>
+  <body data-subject="english">
+    <header class="topbar">
+      <div class="topwrap">
+        <a class="brand" href="./reading.html" aria-label="返回英语练习"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span><strong>大英阅读进阶</strong></a>
+        <a href="./reading.html" class="switch">返回练习</a>
+        <button class="account" id="account"><i class="bi bi-cloud-arrow-up"></i><span>同步进度</span></button>
+      </div>
+    </header>
+    <main id="exam" aria-label="期末模拟考试"></main>
+    <dialog id="card" aria-label="答题卡"></dialog>
+    <dialog id="confirm"><h2>确认交卷</h2><p></p><form method="dialog" class="authactions"><button value="cancel" class="secondary" autofocus>返回检查</button><button value="submit" class="primary">确认交卷</button></form></dialog>
+    <dialog id="profile">
+      <form method="dialog" class="closedialog">
+        <button aria-label="关闭" title="关闭"><i class="bi bi-x-lg"></i></button>
+      </form>
+      <div class="dialogicon"><i class="bi bi-cloud-arrow-up"></i></div>
+      <h2>同步练习记录</h2>
+      <div id="auth-body"></div>
+      <p id="auth-info" class="message" role="status"></p>
+    </dialog>
+    <div id="notice" class="toast" role="status" aria-live="polite" hidden></div>
+    <script src="config.js"></script>
+    <script src="assets/supabase.js"></script>
+    <script src="mock-store.js?v=1"></script>
+    <script src="account.js?v=261226b"></script>
+    <script src="data/mock-a.js?v=1"></script>
+    <script src="data/mock-b.js?v=1"></script>
+    <script src="data/mock-c.js?v=1"></script>
+    <script src="mock.js?v=1"></script>
+  </body>
+</html>

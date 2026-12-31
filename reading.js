@@ -72,6 +72,7 @@
     const resume=/^(do|page)\/[a-z0-9/_-]+$/.test(pos);
     const active=(topic==='wrong'||route[0]==='wrong')?'wrong':(topic||route[0]==='topics')?'topics':'units';
     $('road').innerHTML=[['units','章节学习'],['topics','专项训练'],['wrong','未掌握 · '+all.filter(wrong).length]].map(([id,title])=>`<a href="#/${id}" ${active===id?'aria-current="page"':''}>${title}</a>`).join('')+
+      '<a class="mock-link" href="./mock.html">期末模拟考试</a>'+
       (resume?`<a class="resume" href="#/${pos}">${icon('arrow-return-right')} 继续练习</a>`:'');
     $('account').innerHTML=icon(state.user?'cloud-check':'cloud-arrow-up')+'<span>'+(state.user?'我的进度':'同步进度')+'</span>';
   }
