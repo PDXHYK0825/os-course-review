@@ -20,12 +20,12 @@
   const progress = qs => `${count(qs)} / ${qs.length}`;
   const topics = [
     ['tf','判断正误','先练推理错误，再辨析各章理论和原文中的事实。'],
-    ['word','语境词义','用例子、同义词、反义词和整段意思判断词义。'],
-    ['idea','段落主旨','先抓显性主旨，再练隐含主旨和多段中心。'],
-    ['tone','目的与语气','分清写作动机、说话态度和反讽。'],
-    ['argument','论证','定位论点，检查证据，识别推理错误。'],
-    ['mix','综合阅读','结合十篇精选阅读、综合测试与各章课文练习。'],
-    ['trans','英译汉','根据原文定位长难句，对照译文自评。']
+    ['word','语境词义','先做混合猜词题，自己找出举例、同义改写和转折对比等线索。'],
+    ['idea','段落主旨','先练第 2 章课文，再找藏在段中、段尾的主题句，归纳隐含主旨。'],
+    ['tone','目的与语气','先在同一段里判断写作目的和语气，留意反讽。'],
+    ['argument','论证','先找论点、排除无关证据，再判断论据是否充分，辨析常见谬误。'],
+    ['mix','综合阅读','先做能同时练到推断、语气和主旨的阅读题，课后讨论放在最后。'],
+    ['trans','英译汉','先练让步、比较和多层从句，翻译后对照参考译文自评。']
   ];
   function topical(g,q,t) {
     const n=q.i+1, review=g.id.endsWith('r4');
@@ -44,15 +44,80 @@
       default:return true;
     }
   }
+  // 同一篇在不同专项的价值不同。按期末题型、重点原文和易混考点分别推荐。
+  const topicOrder = {
+    tf: [
+      'u13r1','u9theory','u8r1','u7theory','u5theory','u1theory','u3theory','u5r1','u3r1',
+      'u11s3','u11s7','u11s9','u11s1','u11s5','u11s10'
+    ],
+    word: [
+      'u1m3','u1m4','u2r4','u1p4','u1p3','u1p1','u1p2','u1r1','u1r4','u1m1','u1m2',
+      'u12t13','u12t14','u12t3','u12t1','u12t10','u12t6','u1r2','u1m5','u1m6',
+      'u12t5','u12t8','u12t7','u12t9','u12t11','u12t4','u12t2','u12t12','u12t15',
+      'u11s4','u9r4','u10r4','u11s7','u8r4','u11s3','u4r4','u11s9','u11s2','u7r4',
+      'u11s1','u5r4','u11s6','u6r4','u11s8','u3r4','u11s5','u11s10','u1r3','u1start'
+    ],
+    idea: [
+      'u2r4','u2p8','u2r3','u4p2','u2m5','u2m6','u12t6','u4p1','u2m4','u2m3',
+      'u2p7','u2p6','u4r3','u4m2','u4m3','u4m1','u4r2','u4r4','u4m6','u4m4','u4m5',
+      'u11s4','u12t14','u12t9','u12t13','u12t11','u11s7','u12t8','u11s3','u12t7',
+      'u4p3','u4p5','u4p4','u11s9','u11s6','u11s2','u11s1','u11s8','u11s5','u11s10',
+      'u12t4','u12t5','u12t15','u12t12','u12t2','u12t3','u12t1','u12t10',
+      'u2r2','u2m2','u2m1','u2r1','u4r1','u2p5','u2p4','u2p3','u2p1','u2p2'
+    ],
+    tone: [
+      'u9m5','u9m6','u9p4','u12t6','u9p6','u9r4','u12t14','u9m1','u9m2',
+      'u9r3','u9p5','u9m4','u9m3','u9p3','u9r2','u9p2','u9p1','u9r1'
+    ],
+    argument: [
+      'u10m5','u10m6','u10r3','u13r1','u13r2','u13r3','u10m4','u10m3','u10r4',
+      'u10m2','u10r2','u10m1','u10p2','u10p4','u10p3','u10p6','u10p5',
+      'u13p3','u13p4','u13p6','u13p1','u13p5','u13p2','u10p1','u10r1'
+    ],
+    mix: [
+      'u12t6','u12t14','u12t13','u11s4','u12t8','u12t11','u12t15','u2r4','u12t5',
+      'u12t4','u11s7','u12t9','u9r4','u12t2','u11s3','u12t7','u12t10','u10r4',
+      'u12t12','u11s9','u12t1','u12t3','u8r4','u11s2','u4r4','u11s1','u11s6',
+      'u11s8','u11s5','u11s10','u7r4','u5r4','u6r4','u1r4','u3r4',
+      'u11s4d','u2r4d','u10r4d','u11s7d','u9r4d','u11s3d','u8r4d','u11s9d','u4r4d','u11s2d',
+      'u11s1d','u11s8d','u7r4d','u11s6d','u11s5d','u5r4d','u11s10d','u6r4d','u1r4d','u3r4d'
+    ],
+    trans: [
+      'u14t6','u14t5','u14t9','u14t1','u14t11','u14t2','u14t3','u14t8','u14t10','u14t7','u14t4'
+    ]
+  };
+  // 按原组内的第几个作答项指定优先题。共用语段的连问保持相邻，综合阅读整篇连做。
+  const questionOrder = {
+    tf: {u13r1:[3,1,2],u11s3:[19,14,16,17,6],u11s1:[15,5]},
+    word: {
+      u1m3:[6,8,5,4,1,7,2,3,9,10],u1m4:[4,6,2,5,1,3,9,7,10,8],
+      u2r4:[3,2,4,5,1],u1p4:[2,4,3,6],u1p3:[2,3,1,7],u1r1:[3,4,2,5,1]
+    },
+    idea: {
+      u2p8:[3,2,4,1,5],u2r3:[3,4,1,5,2],u4p2:[3,4,1,2],
+      u2m5:[2,1,3,5,4],u2m6:[5,4,1,3,2],u2m4:[1,2,4,5,3],u2m3:[3,2,5,1,4]
+    },
+    tone: {
+      u9m5:[7,8,5,6,1,2,3,4],u9m6:[5,6,7,8,1,2,3,4],u9p4:[5,4,3,1,2]
+    },
+    argument: {
+      // 两套 Mastery Test 的第 5、6 个作答项是同段的原题 9、10，分别找论点和无关句。
+      u10m5:[5,6,4,3,1,2],u10m6:[5,6,4,3,2,1],u10r3:[1,3,2,4,5],
+      u13r1:[3,4,5,1,2],u13r2:[1,2,3,4,5,6,8,7,10,9],u13r3:[3,2,1,4,5,7,6,8,9,10]
+    }
+  };
+  // 只排序筛选出的副本。新增题未指定优先级时排在后面，原题 ID 和进度键不变。
+  function prioritize(list,order,key){
+    if(!order)return list;
+    const rank=new Map(order.map((id,i)=>[id,i]));
+    const score=x=>rank.get(key(x))??order.length;
+    return list.sort((a,b)=>score(a)-score(b));
+  }
   const byTopic = Object.fromEntries(topics.map(([t])=>{
     const list=sets.filter(g=>g.qs.some(q=>topical(g,q,t)));
-    const priority=g=>t==='tf'?(g.u===13?0:g.id.endsWith('theory')?1:2):
-      t==='mix'?(g.id==='u12t6'?0:g.u===12?1:g.u===11?2:3):
-      t==='idea'&&g.id==='u2r4'?0:1;
-    list.sort((a,b)=>priority(a)-priority(b));
-    return [t,list];
+    return [t,prioritize(list,topicOrder[t],g=>g.id)];
   }));
-  const visible = (g,t)=>g.qs.filter(q=>topical(g,q,t));
+  const visible = (g,t)=>prioritize(g.qs.filter(q=>topical(g,q,t)),questionOrder[t]?.[g.id],q=>q.i+1);
   let route,group,item,subset,topic,pg,zoom=100,inputs=[],revealed=false,redo=false,toastTimer,attempt,resetScope,bookmark,jumpBook;
   const main=$('learn');
   function toast(s){
@@ -90,7 +155,7 @@
   function resetButton(label){return `<button class="lite" id="reset-en">${icon('arrow-repeat')} ${label}</button>`}
   function home(){
     main.innerHTML=head('COLLEGE READING   /   第四版','章节学习','从知识点回到原文，按教材顺序完成练习。',summary(all))+
-      `<div class="fast"><a href="#/unit/2">重点 · Main Ideas ↗</a><a href="#/do/u13r1/0/tf">判断正误 · 推理错误 ↗</a><a href="#/unit/1">语境猜词 · 例句与练习 ↗</a></div>
+      `<div class="fast"><a href="#/unit/2">重点 · Main Ideas ↗</a><a href="#/${path(visible(lookup.get('u13r1'),'tf')[0],'tf')}">判断正误 · 推理错误 ↗</a><a href="#/unit/1">语境猜词 · 例句与练习 ↗</a></div>
       <div class="linehead"><h2>教材单元</h2>${resetButton('重置英语进度')}</div><div class="unitgrid">${Array.from({length:10},(_,i)=>unitCard(i+1)).join('')}</div>
       <div class="linehead"><h2>精选阅读与补充练习</h2></div><div class="unitgrid">${[11,12,13].map(unitCard).join('')}<a class="unitcard" href="#/topics/trans"><span class="unitno">TRANSLATION</span><h3>英译汉</h3><p>期末复习计划选句</p><div class="unitmeta"><span>长难句精读</span><span>${progress(units[14].flatMap(g=>g.qs))}</span></div>${meter(units[14].flatMap(g=>g.qs))}</a></div>`;
     $('reset-en').onclick=()=>confirmReset(0);
@@ -112,7 +177,7 @@
     $('reset-en').onclick=()=>confirmReset(u);
   }
   function topicIndex(){
-    main.innerHTML=head('SKILL PRACTICE   /   期末复习','专项训练','跨章节练习，同一题与章节学习共用作答记录。')+
+    main.innerHTML=head('SKILL PRACTICE   /   期末复习','专项训练','每个专项优先练典型题和易错题。作答记录与章节学习共用。')+
       '<div class="topicrows">'+topics.map(([t,name,hint],i)=>{
         const qs=byTopic[t].flatMap(g=>visible(g,t));
         return `<a class="rrow" href="#/topics/${t}"><span class="topicnum">${num(i+1)}</span><div><b>${name}</b><small>${hint}</small></div><span class="score">${progress(qs)}</span>${icon('chevron-right')}</a>`
@@ -122,7 +187,7 @@
     const [,name,hint]=topics.find(([key])=>key===t);
     const gs=byTopic[t],qs=gs.flatMap(g=>visible(g,t));
     main.innerHTML=back('topics','专项训练')+head('SKILL PRACTICE',name,hint,summary(qs))+
-      `<div class="linehead"><h2>练习目录</h2><a class="leaf" href="#/${path(qs.find(q=>!done(q))||qs[0],t)}">继续本专项 →</a></div><section class="rlist">${gs.map(g=>listRow(g,t)).join('')}</section>`;
+      `<div class="linehead"><h2>按复习价值排序</h2><a class="leaf" href="#/${path(qs.find(q=>!done(q))||qs[0],t)}">继续本专项 →</a></div><section class="rlist">${gs.map(g=>listRow(g,t)).join('')}</section>`;
   }
   function notebook(){
     const misses=all.filter(wrong);
@@ -154,6 +219,23 @@
     2:[78,157,0],4:[78,1189,0],5:[78,171,1],7:[78,1282,1],9:[79,283,0],10:[79,1072,0]
   };
   const healthQuestions=[4,5,7,9,10,2,4,5,5,10];
+  // 重排后可能直接从半页处开始，补齐这些题在扫描页上缺少的纵坐标。
+  const practiceY={
+    u2r4_2:990,u2r4_3:1320,u1p4_9:900,u2r3_2:655,u2m3_1:735,
+    u4p2_0:190,u4p2_1:1050,u4p2_2:290,u4p2_3:930,
+    u10m5_0:435,u10m5_1:860,u10m6_0:435,u10m6_1:860
+  };
+  function positionScan(page,y,right=false,offset=28){
+    if(!y)return;
+    const scan=$('scan'),q=item;
+    function position(){
+      if(scan!==$('scan')||pg!==page||q!==item)return;
+      $('paper').scrollTop=Math.max(0,scan.clientHeight*y/1978-offset);
+      if(right)$('paper').scrollLeft=scan.clientWidth*0.49;
+    }
+    if(scan.complete)position();
+    else scan.addEventListener('load',position,{once:true});
+  }
   function renderBook(low,high,u,only){
     const b=$('book');
     const toolbar=`<div class="bookbar">
@@ -185,14 +267,7 @@
     }
     jumpBook=(page,y,right=false)=>{
       show(page,true);
-      const scan=$('scan');
-      function position(){
-        if(scan!==$('scan')||pg!==page)return;
-        $('paper').scrollTop=Math.max(0,scan.clientHeight*y/1978-28);
-        if(right)$('paper').scrollLeft=scan.clientWidth*0.49;
-      }
-      if(y&&scan.complete)position();
-      else if(y)scan.addEventListener('load',position,{once:true});
+      positionScan(page,y,right);
       if(matchMedia('(max-width: 800px)').matches)b.scrollIntoView({block:'start'});
     };
     $('folio').onchange=e=>show(+e.target.value,true);
@@ -376,7 +451,11 @@
     bookmark=g.id;
     if($('readStart'))$('readStart').onclick=()=>jumpBook(g.lo);
     if(para)$('paragraph').onclick=()=>jumpBook(...healthParagraphs[para]);
-    $('locate').onclick=()=>jumpBook(item.page||g.lo,item.y);
+    const reordered=questionOrder[topic]?.[g.id];
+    const y=item.y??(reordered?practiceY[item.id]:undefined);
+    // 保留题干上方的共用语段，不改变用户翻到的其他原文页。
+    if(reordered&&pg===item.page)positionScan(pg,y,false,$('paper').clientHeight*0.45);
+    $('locate').onclick=()=>jumpBook(item.page||g.lo,y);
     $('slots').onclick=ev=>{
       const nextQ=byId.get(ev.target.dataset.id);
       if(nextQ)go(path(nextQ,topic));
